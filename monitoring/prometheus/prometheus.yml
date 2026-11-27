@@ -1,0 +1,18 @@
+# Global Settings (Applies to all jobs)
+global:
+  # How often Prometheus pulls (scrapes) metrics from every target.
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+
+    # Hardcoded list of server addresses (host:port) for Prometheus to scrape.
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "node-exporter"
+
+    static_configs:
+      # Host machine DNS alias + native service port. This DNS name is used by Docker to refer to the ubuntu host.
+      # Prometheus reaches Node Exporter running directly on the Ubuntu host.
+      - targets: ["host.docker.internal:9100"]
