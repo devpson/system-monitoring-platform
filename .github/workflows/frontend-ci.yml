@@ -1,0 +1,66 @@
+name: Frontend CI
+
+on:
+    push:
+        branches: 
+            - main
+
+        # Only run when frontend files or this workflow change.
+        paths: 
+            - 'frontend/**'
+            - '.github/workflows/frontend-ci.yml'
+
+    pull_request:
+        branches:
+            - main
+        paths:
+            - 'frontend/**'
+            - '.github/workflows/frontend-ci.yml'
+
+# Define what this workflow is allowed to access.
+permissions:
+    contents: read  # Allow GitHub Actions to read the repository source code.
+    packages: write # Allow GitHub Actions to publish Docker images to GHCR.
+
+
+jobs:
+    frontend:
+        runs-on: ubuntu-latest  # GitHub provides a fresh Ubuntu virtual machine.
+        steps:                  # Individual steps executed inside that machine.
+            - name: Checkout source code
+              uses: actions/checkout@v4
+            
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 24
+                cache: npm      # Cache npm dependencies to speed up future workflow runs.
+                cache-dependency-path: frontend/package-lock.json
+
+            - name: install dependencies
+              working-directory: frontend
+              run: npm ci
+            
+            - name: Run ESLint
+              working-directory: frontend
+              run: npm run lint
+            
+            - name: Build React application
+              working-directory: frontend
+              run: npm run build
+            
+            - name: Login to GHCR
+              if: github.event_name == 'push'
+              uses: docker/login-action@v3
+              with:
+                registry: ghcr.io
+                username: ${{ github.actor }}
+                password: ${{ secrets.GITHUB_TOKEN }} # Temporary auth token auto-created by GitHub for this workflow and deleted once finished.
+            
+            - name: Build and Push Docker Image
+              if: github.event_name == 'push'
+              uses: docker/build-push-action@v6
+              with:
+                context: ./frontend
+                push: true
+                tags: ghcr.io/devpson/system-monitoring-frontend:latest

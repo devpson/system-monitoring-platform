@@ -1,0 +1,37 @@
+
+name: Infrastructure CI
+
+on:
+    push:
+        branches:
+            - main
+        # Run when infrastructure or monitoring configuration changes.
+        paths:
+            - 'infrastructure/**'
+            - 'monitoring/**'
+            - '.github/workflows/infra-ci.yml'
+
+    pull_request:
+        branches:
+            - main
+        paths:
+            - 'infrastructure/**'
+            - 'monitoring/**'
+            - '.github/workflows/infra-ci.yml'
+
+permissions:
+    contents: read
+
+jobs:
+    infrastructure:
+        runs-on: ubuntu-latest
+
+        steps:
+            # Checkout repository source code.
+            - name: Checkout source code
+              uses: actions/checkout@v4
+
+            # Validate Docker Compose configuration.
+            - name: Validate Docker Compose
+              working-directory: infrastructure/docker
+              run: docker compose config --quiet
