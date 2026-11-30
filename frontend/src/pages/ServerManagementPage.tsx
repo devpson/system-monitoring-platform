@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   deleteServer,
@@ -48,6 +49,7 @@ const ServerManagementPage = () => {
     setServersLoading(true);
     setServersError("");
     setSuccessMessage("");
+
     try {
       setServers(await getServers());
     } catch (error) {
@@ -61,7 +63,20 @@ const ServerManagementPage = () => {
 
   // Load the server list from Spring Boot when the dashboard first mounts.
   useEffect(() => {
-    void loadServers();
+    const loadInitialServers = async () => {
+      try {
+        const loadedServers = await getServers();
+        setServers(loadedServers);
+      } catch (error) {
+        setServersError(
+          error instanceof Error ? error.message : "Could not load servers",
+        );
+      } finally {
+        setServersLoading(false);
+      }
+    };
+
+    void loadInitialServers();
   }, []);
 
   const addServer = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -69,6 +84,7 @@ const ServerManagementPage = () => {
     setSavingServer(true);
     setServersError("");
     setSuccessMessage("");
+
     try {
       await registerServer(serverForm);
       setServerForm(emptyForm);
@@ -87,6 +103,7 @@ const ServerManagementPage = () => {
   const viewServer = async (server: Server) => {
     setSelectedServer(server);
     setDetailLoading(true);
+
     try {
       setSelectedServer(await getServer(server.id));
     } catch (error) {
@@ -118,6 +135,7 @@ const ServerManagementPage = () => {
     setSavingChanges(true);
     setServersError("");
     setSuccessMessage("");
+
     try {
       const updatedServer = await updateServer(serverToEdit.id, serverForm);
       setServers((current) =>
@@ -142,6 +160,7 @@ const ServerManagementPage = () => {
     setDeletingServerId(server.id);
     setServersError("");
     setSuccessMessage("");
+
     try {
       await deleteServer(server.id);
       setServers((current) => current.filter((item) => item.id !== server.id));
@@ -188,16 +207,19 @@ const ServerManagementPage = () => {
           )}
         </div>
       </header>
+
       {serversError && (
         <p className="error-message" role="alert">
           {serversError}
         </p>
       )}
+
       {successMessage && (
         <p className="success-message" role="status">
           {successMessage}
         </p>
       )}
+
       {isAdmin && showAddServer && (
         <form className="panel server-form" onSubmit={addServer}>
           <div className="panel-header">
@@ -237,6 +259,7 @@ const ServerManagementPage = () => {
           </button>
         </form>
       )}
+
       <section className="panel servers-panel">
         <div className="panel-header">
           <h3>Registered servers</h3>
@@ -315,6 +338,7 @@ const ServerManagementPage = () => {
           </div>
         )}
       </section>
+
       {selectedServer && (
         <div
           className="modal-backdrop"
@@ -365,6 +389,7 @@ const ServerManagementPage = () => {
           </section>
         </div>
       )}
+
       {serverToEdit && (
         <div
           className="modal-backdrop"
@@ -439,6 +464,7 @@ const ServerManagementPage = () => {
           </section>
         </div>
       )}
+
       {serverToDelete && (
         <div
           className="modal-backdrop"

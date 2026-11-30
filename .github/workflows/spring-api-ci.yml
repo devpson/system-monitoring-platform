@@ -25,6 +25,26 @@ jobs:
     spring-api:
         runs-on: ubuntu-latest
 
+        services:
+            db:
+                image: postgres:16-alpine
+                env:
+                    POSTGRES_DB: monitoring_db
+                    POSTGRES_USER: monitoring_user
+                    POSTGRES_PASSWORD: local_dev_password
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U monitoring_user -d monitoring_db"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 5
+
+        env:
+            SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/monitoring_db
+            SPRING_DATASOURCE_USERNAME: monitoring_user
+            SPRING_DATASOURCE_PASSWORD: local_dev_password
+
         steps:
             # Checkout repository source code.
             - name: Checkout source code
