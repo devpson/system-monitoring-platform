@@ -1,0 +1,80 @@
+# Store Prometheus configuration in a Kubernetes ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: smp
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+
+    scrape_configs:
+      - job_name: "prometheus"
+        static_configs:
+          - targets: ["localhost:9090"]
+
+      - job_name: "node-exporter"
+        static_configs:
+          - targets: ["host.minikube.internal:9100"]
+---
+
+# Deploy Prometheus using the official image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: smp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:latest
+          ports:
+            - containerPort: 9090
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+               # CONTAINER-LEVEL MOUNT: Plugs the Pod volume into the container's filesystem
+          volumeMounts:
+            # Must match the volume name defined in 'volumes' below
+            - name: prometheus-config
+              # Exact path where Prometheus looks for its instructions on startup
+              mountPath: /etc/prometheus/prometheus.yml
+              # Mounts only this single file so other files in /etc/prometheus/ aren't wiped
+              subPath: prometheus.yml
+      # POD-LEVEL VOLUME: Loads the ConfigMap into the Pod as a virtual drive
+      volumes:
+        # Nickname given to this volume inside the Pod
+        - name: prometheus-config
+          configMap:
+            # Must match metadata.name of the ConfigMap above
+            name: prometheus-config
+
+---
+# Provide a stable internal address for Prometheus.
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: smp
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - port: 9090      
+      targetPort: 9090
+  type: ClusterIP
+

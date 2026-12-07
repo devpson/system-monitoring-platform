@@ -1,0 +1,46 @@
+
+# Deploy the React frontend using the GHCR image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: smp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: ghcr.io/devpson/system-monitoring-frontend:latest
+          ports:
+            - containerPort: 80
+
+          # Reserve and limit container resources.
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+# Expose the frontend through a NodePort for Minikube browser access.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: smp
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080

@@ -1,0 +1,73 @@
+# Specifies the Kubernetes API version for Ingress resources (standard since K8s v1.19)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: smp-ingress
+  namespace: smp
+
+spec:
+  # Tells the Traefik controller (which you just enabled) to read and enforce these rules
+  ingressClassName: traefik
+
+  # A list of domain-based routing rules (host-based routing)
+  rules:
+    # Rule 1: Main Frontend Application
+    - host: smp.test                 # Matches requests sent to http://smp.test
+      http:
+        paths:
+          - path: /                  # Matches all URL paths starting with "/" (e.g., /, /login, /about)
+            pathType: Prefix         # Prefix matching means "/" catches everything under this domain
+            backend:
+              service:
+                name: frontend       # Forwards traffic to the Kubernetes Service named 'frontend'
+                port:
+                  number: 80         # Sends traffic to port 80 on that 'frontend' Service
+
+    # Rule 2: Spring Boot Backend API
+    - host: api.smp.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: spring-api
+                port:
+                  number: 8080
+
+   # Rule 3: Go Metrics Service
+    - host: metrics.smp.test        
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: go-api         
+                port:
+                  number: 8082      
+
+    # Rule 4: Keycloak Authentication Server
+    - host: auth.smp.test            
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak       
+                port:
+                  number: 8080       
+
+    # Rule 5: Grafana Monitoring Dashboard
+    - host: grafana.smp.test
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana
+                port:
+                  number: 3000
+    

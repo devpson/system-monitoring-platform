@@ -1,0 +1,81 @@
+# ==============================================================================
+# 1. KUBERNETES SECRET
+# Stores sensitive database credentials securely so they aren't hardcoded in the Deployment.
+# ==============================================================================
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret    # Name of the Secret object referenced by the Deployment
+  namespace: smp           # Isolates this resource inside the 'smp' namespace
+type: Opaque               # Standard Secret type for arbitrary key-value pairs
+stringData:                # Allows writing plain-text strings (K8s automatically base64-encodes them)
+  POSTGRES_DB: monitoring_db
+  POSTGRES_USER: monitoring_user
+  POSTGRES_PASSWORD: local_dev_password
+---
+# ==============================================================================
+# 2. POSTGRESQL DEPLOYMENT
+# Manages the lifecycle and ensures the PostgreSQL container stays running.
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres           # Name of the Deployment object
+  namespace: smp
+spec:
+  replicas: 1              # Runs a single instance (pod) of the database
+  selector:
+    matchLabels:
+      app: postgres        # Tells the Deployment which pods to manage based on their labels
+  template:                # Blueprint for creating the pod
+    metadata:
+      labels:
+        app: postgres      # Label applied to the pod; must match the selector above and Service below
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine   # Lightweight Alpine Linux image running PostgreSQL 16
+          ports:
+            - containerPort: 5432     # Exposes the default PostgreSQL port inside the container
+          resources:
+            requests:              # Minimum resources guaranteed to this container
+              cpu: "250m"          # 0.25 of a CPU core
+              memory: "256Mi"      # 256 Megabytes of RAM
+            limits:                # Maximum resources the container is allowed to use
+              cpu: "500m"          # 0.5 of a CPU core
+              memory: "512Mi"      # 512 Megabytes of RAM
+          env:                     # Injects environment variables into the container at startup
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:         # Pulls the database name from the Secret defined above
+                  name: postgres-secret
+                  key: POSTGRES_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:         # Pulls the username from the Secret
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:         # Pulls the password from the Secret
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+---
+
+# ==============================================================================
+# 3. POSTGRESQL SERVICE
+# Provides a stable internal DNS name (postgres.smp.svc.cluster.local) and IP 
+# so other apps in the cluster can connect even if the database pod restarts.
+# ==============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres           # Name of the Service object (also acts as the DNS hostname in 'smp')
+  namespace: smp
+spec:
+  selector:
+    app: postgres          # Routes incoming traffic to any pod with the label 'app: postgres'
+  ports:
+    - port: 5432           # Port exposed by the Service to other pods in the cluster
+      targetPort: 5432     # Port on the actual container to forward traffic to
+      

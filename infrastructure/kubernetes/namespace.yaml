@@ -1,0 +1,5 @@
+# Virtual folder to group all System Monitoring Platform resources
+apiVersion: v1     # Core Kubernetes API version
+kind: Namespace    # Resource type to create
+metadata:  
+  name: smp        # Namespace name used across all other YAML files

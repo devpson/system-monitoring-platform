@@ -1,0 +1,51 @@
+
+# Deploy the Go monitoring API using the image published to GHCR.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-api
+  namespace: smp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-api
+  template:
+    metadata:
+      labels:
+        app: go-api
+    spec:
+      containers:
+        - name: go-api
+          image: ghcr.io/devpson/system-monitoring-go-api:latest
+          ports:
+            - containerPort: 8082
+
+          # Connect to Prometheus through its Kubernetes Service.
+          env:
+            - name: HTTP_ADDR
+              value: ":8082"
+            - name: PROMETHEUS_URL
+              value: "http://prometheus:9090"
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+# Provide a stable internal address for the Go API.
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-api
+  namespace: smp
+spec:
+  type: ClusterIP
+  selector:
+    app: go-api
+  ports:
+    - port: 8082
+      targetPort: 8082

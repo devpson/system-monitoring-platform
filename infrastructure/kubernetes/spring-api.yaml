@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-api
+  namespace: smp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spring-api
+  template:
+    metadata:
+      labels:
+        app: spring-api
+    spec:
+      containers:
+        - name: spring-api
+          image: ghcr.io/devpson/system-monitoring-spring-api:latest
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          env: 
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/monitoring_db
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: spring-api
+  namespace: smp
+spec:
+  selector:
+    app: spring-api
+  ports:
+    - port: 8080
+      targetPort: 8080
+  type: ClusterIP
