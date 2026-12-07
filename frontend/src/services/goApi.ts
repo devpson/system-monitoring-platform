@@ -5,7 +5,7 @@ import type {
   PrometheusTarget,
 } from "../types/monitoring";
 
-const GO_API_BASE_URL = "http://localhost:8082";
+const GO_API_BASE_URL = "http://metrics.smp.test";
 
 export const fetchNodeExporterTargets = async (): Promise<PrometheusTarget[]> => {
   const query = encodeURIComponent('up{job="node-exporter"}');
