@@ -12,7 +12,7 @@ Standard library definition:
 */
 
 var allowedOrigin = map[string]bool{
-	"http://smp.test": true,
+	"https://smp.test": true,
 }
 
 // corsMiddleware wraps around the router (mux) to act as a security gatekeeper.

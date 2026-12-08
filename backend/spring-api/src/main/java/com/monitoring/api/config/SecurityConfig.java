@@ -75,7 +75,7 @@ public class SecurityConfig {
         // Blank settings object for CORS rules.
         CorsConfiguration corsConfiguration = new CorsConfiguration();
 
-        corsConfiguration.setAllowedOrigins(List.of("http://smp.test"));
+        corsConfiguration.setAllowedOrigins(List.of("https://smp.test"));
         corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         corsConfiguration.setAllowedHeaders(List.of("*"));
         corsConfiguration.setAllowCredentials(true);

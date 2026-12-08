@@ -1,7 +1,7 @@
 import keycloak from "../keycloak";
 import type { Server } from "../types/monitoring";
 
-const SPRING_API_BASE_URL = "http://api.smp.test";
+const SPRING_API_BASE_URL = "https://api.smp.test";
 
 export const springRequest = async (path: string, init: RequestInit = {}) => {
   await keycloak.updateToken(30);
