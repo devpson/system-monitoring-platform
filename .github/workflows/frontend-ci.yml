@@ -1,6 +1,9 @@
 name: Frontend CI
 
 on:
+    # Allow manually starting Frontend CI from GitHub Actions.
+    workflow_dispatch:
+
     push:
         branches: 
             - main
