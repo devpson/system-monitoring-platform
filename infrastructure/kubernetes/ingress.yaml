@@ -6,6 +6,20 @@ metadata:
   namespace: smp
 
 spec:
+  # Enable HTTPS (TLS) encryption for all local domains using Traefik
+  tls:
+    - hosts:
+        # Root domain for the React frontend
+        - smp.test
+        # Subdomains for backend APIs, authentication, and monitoring
+        - api.smp.test
+        - metrics.smp.test
+        - auth.smp.test
+        - grafana.smp.test
+      # Name of the Kubernetes TLS Secret containing smp-local.pem and smp-local-key.pem
+      # Created via: kubectl create secret tls smp-tls --cert=... --key=... -n smp
+      secretName: smp-tls
+
   # Tells the Traefik controller (which you just enabled) to read and enforce these rules
   ingressClassName: traefik
 
