@@ -50,6 +50,16 @@ spec:
                   name: keycloak-admin
                   key: KC_BOOTSTRAP_ADMIN_PASSWORD
 
+            # Force Keycloak to generate all public URLs, asset links, redirects, and JWT issuers
+            # using https://auth.smp.test instead of http:// (prevents Mixed Active Content errors)
+            - name: KC_HOSTNAME
+              value: https://auth.smp.test
+
+            # Trust X-Forwarded-Proto and X-Forwarded-For headers from Traefik so Keycloak knows
+            # the original browser connection used HTTPS even though Traefik forwards HTTP internally
+            - name: KC_PROXY_HEADERS
+              value: "xforwarded"
+
           # Reserve and limit container resources.
           resources:
             requests:
