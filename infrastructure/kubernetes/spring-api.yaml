@@ -38,6 +38,15 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: POSTGRES_PASSWORD
+                  
+            # Public issuer identity: Validates token issuer identity (the JWT "iss" claim)
+            # Only checked as plain text against the token's "iss" field (cannot reach from the Spring Boot pod).
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+              value: "https://auth.smp.test/realms/smp"
+              
+            # Internal Keycloak endpoint: retrieves public signing keys over cluster HTTP.
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+              value: "http://keycloak:8080/realms/smp/protocol/openid-connect/certs"
 ---
 
 apiVersion: v1

@@ -39,7 +39,7 @@ const Sidebar = ({ activePage, onNavigate, onLogout }: SidebarProps) => (
         </svg>
         Servers
       </button>
-      <a className="nav-link external-nav-link" href="http://localhost:3000" target="_blank" rel="noreferrer">
+      <a className="nav-link external-nav-link" href="https://grafana.smp.test" target="_blank" rel="noreferrer">
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M3 16.5 7.2 12l3 2.3 6.8-8" />
           <path d="M12.7 6.3H17v4.3M3 3.5v13h14" />

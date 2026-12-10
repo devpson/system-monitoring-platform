@@ -33,6 +33,10 @@ spec:
           image: grafana/grafana:latest
           ports:
             - containerPort: 3000
+          # Tell Grafana its public URL so redirects (login/logout) don't go to localhost:3000.
+          env:
+            - name: GF_SERVER_ROOT_URL
+              value: "https://grafana.smp.test"
 
           # Mount persistent storage for dashboards and settings.
           volumeMounts:

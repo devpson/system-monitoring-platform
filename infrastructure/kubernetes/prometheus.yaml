@@ -4,6 +4,8 @@ kind: ConfigMap
 metadata:
   name: prometheus-config
   namespace: smp
+      # Ubuntu host metrics (CoreDNS cannot resolve host.minikube.internal).
+      # Verify IP: minikube ssh -- getent hosts host.minikube.internal
 data:
   prometheus.yml: |
     global:
@@ -14,9 +16,12 @@ data:
         static_configs:
           - targets: ["localhost:9090"]
 
+      # HOST METRICS: Docker Desktop host-gateway IP (pods cannot resolve host.docker.internal).
+      # FIND IP: docker run --rm alpine getent ahostsv4 host.docker.internal
+
       - job_name: "node-exporter"
         static_configs:
-          - targets: ["host.minikube.internal:9100"]
+          - targets: ["192.168.65.254:9100"]
 ---
 
 # Deploy Prometheus using the official image.

@@ -60,6 +60,32 @@ spec:
             - name: KC_PROXY_HEADERS
               value: "xforwarded"
 
+            # Switch Keycloak from its default local H2 database to PostgreSQL
+            - name: KC_DB
+              value: postgres
+
+            # Connect to the Kubernetes Service named 'postgres'
+            - name: KC_DB_URL_HOST
+              value: postgres
+
+            # Target database name inside PostgreSQL
+            - name: KC_DB_URL_DATABASE
+              value: keycloak
+
+            # Keycloak database username from Secret
+            - name: KC_DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: KEYCLOAK_DB_USER
+
+            # Keycloak database password from Secret
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: KEYCLOAK_DB_PASSWORD
+
           # Reserve and limit container resources.
           resources:
             requests:

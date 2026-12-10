@@ -9,12 +9,70 @@ metadata:
   namespace: smp           # Isolates this resource inside the 'smp' namespace
 type: Opaque               # Standard Secret type for arbitrary key-value pairs
 stringData:                # Allows writing plain-text strings (K8s automatically base64-encodes them)
+  # Spring Boot database credentials.
   POSTGRES_DB: monitoring_db
   POSTGRES_USER: monitoring_user
   POSTGRES_PASSWORD: local_dev_password
+
+  # Keycloak database credentials.
+  KEYCLOAK_DB: keycloak
+  KEYCLOAK_DB_USER: keycloak_user
+  KEYCLOAK_DB_PASSWORD: keycloak_dev_password
+---
+#===================================================
+# 2. PERSISTENT VOLUME CLAIM
+# Provides persistent storage for PostgreSQL data.
+# ==================================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+  namespace: smp
+spec:
+  resources:
+    requests:
+      storage: 5Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+---
+
+# ==============================================================
+# 3. POSTGRESQL INITIALIZATION SCRIPT
+# Creates a separate database and user for Keycloak. Runs only when PostgreSQL initializes an empty data directory.
+# ===============================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-sql
+  namespace: smp
+data:
+  # Creates the bash file and start the bash runtime
+  # set - e exits immediately if any command fails
+  init-keycloak.sh: | 
+    #!/bin/bash       
+    set -e  
+
+    # Create the Keycloak database user.
+    psql -v ON_ERROR_STOP=1 \
+      --username "$POSTGRES_USER" \
+      --dbname "$POSTGRES_DB" \
+      --set=kc_user="$KEYCLOAK_DB_USER" \
+      --set=kc_password="$KEYCLOAK_DB_PASSWORD" <<'SQL'
+    CREATE USER :"kc_user" WITH PASSWORD :'kc_password';
+    SQL
+
+    # Create the keycloak database
+    psql -v ON_ERROR_STOP=1 \
+      --username "$POSTGRES_USER" \
+      --dbname "$POSTGRES_DB" \
+      --set=kc_user="$KEYCLOAK_DB_USER" \
+      --set=kc_db="$KEYCLOAK_DB" <<'SQL'
+    CREATE DATABASE :"kc_db" OWNER :"kc_user";
+    SQL
 ---
 # ==============================================================================
-# 2. POSTGRESQL DEPLOYMENT
+# 4. POSTGRESQL DEPLOYMENT
 # Manages the lifecycle and ensures the PostgreSQL container stays running.
 # ==============================================================================
 apiVersion: apps/v1
@@ -37,14 +95,13 @@ spec:
           image: postgres:16-alpine   # Lightweight Alpine Linux image running PostgreSQL 16
           ports:
             - containerPort: 5432     # Exposes the default PostgreSQL port inside the container
-          resources:
-            requests:              # Minimum resources guaranteed to this container
-              cpu: "250m"          # 0.25 of a CPU core
-              memory: "256Mi"      # 256 Megabytes of RAM
-            limits:                # Maximum resources the container is allowed to use
-              cpu: "500m"          # 0.5 of a CPU core
-              memory: "512Mi"      # 512 Megabytes of RAM
-          env:                     # Injects environment variables into the container at startup
+          env:                        # Injects environment variables into the container at startup
+            # Sets PostgreSQL's data directory inside a subfolder ('pgdata') of the mounted PVC.
+            # Prevents startup crashes on cloud disks where auto-created 'lost+found' folders look like existing data.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+
+            # Extracting Spring Boot Secrets
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef:         # Pulls the database name from the Secret defined above
@@ -60,6 +117,51 @@ spec:
                 secretKeyRef:         # Pulls the password from the Secret
                   name: postgres-secret
                   key: POSTGRES_PASSWORD
+                  
+            # Extracting Keycloak Secrets
+            - name: KEYCLOAK_DB
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: KEYCLOAK_DB
+            - name: KEYCLOAK_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: KEYCLOAK_DB_USER
+            - name: KEYCLOAK_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: KEYCLOAK_DB_PASSWORD        
+
+          resources:
+            requests:              # Minimum resources guaranteed to this container
+              cpu: "250m"          # 0.25 of a CPU core
+              memory: "256Mi"      # 256 Megabytes of RAM
+            limits:                # Maximum resources the container is allowed to use
+              cpu: "500m"          # 0.5 of a CPU core
+              memory: "512Mi"      # 512 Megabytes of RAM
+
+          # Mount PostgreSQL storage and initialization script.
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+            
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+
+      # Declare storage volumes at the Pod level so containers can mount them.
+      volumes:
+        # Persistent PostgreSQL storage.
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc
+        # Mounts the ConfigMap as an executable script volume.
+        - name: init-script
+          configMap:
+            name: postgres-init-sql
+            defaultMode: 0755  # Grants read/execute permissions (rwxr-xr-x) so the script can run
 ---
 
 # ==============================================================================
